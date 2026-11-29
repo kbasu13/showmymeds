@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { accessSchema, assertAdmin, assertCanSuspend, contactSchema, premiumSchema } from "./admin-users";
+import { accessSchema, assertAdmin, assertCanChangeAdmin, assertCanSuspend, contactSchema, premiumSchema, roleSchema } from "./admin-users";
 
 export const listAdminUsers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -24,6 +24,7 @@ export const listAdminUsers = createServerFn({ method: "POST" })
     ]);
     for (const result of [profiles, premium, links, roles]) if (result.error) throw result.error;
     return {
+      viewerId: context.userId,
       users: users.map((u) => ({
         id: u.id, name: profiles.data?.find((p) => p.id === u.id)?.display_name || u.user_metadata?.['full_name'] || u.user_metadata?.['name'] || "",
         email: u.email || "", phone: u.phone || u.user_metadata?.['phone'] || u.user_metadata?.['phone_number'] || "",
@@ -68,6 +69,21 @@ export const updateAdminAccess = createServerFn({ method: "POST" })
     assertCanSuspend(context.userId, data.userId, data.suspended, targetAdmin === true);
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { error } = await db.auth.admin.updateUserById(data.userId, { ban_duration: data.suspended ? "876000h" : "none" });
+    if (error) throw error;
+    return { success: true };
+  });
+
+export const updateAdminRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth]).inputValidator((input) => roleSchema.parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: active } = await context.supabase.rpc("is_account_active");
+    const { data: allowed } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    assertAdmin(active && allowed);
+    assertCanChangeAdmin(context.userId, data.userId, data.admin);
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { error } = data.admin
+      ? await db.from("user_roles").upsert({ user_id: data.userId, role: "admin" }, { onConflict: "user_id,role" })
+      : await db.from("user_roles").delete().eq("user_id", data.userId).eq("role", "admin");
     if (error) throw error;
     return { success: true };
   });

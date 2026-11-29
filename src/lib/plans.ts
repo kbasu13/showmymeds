@@ -43,7 +43,7 @@ export const SELLER = {
 };
 
 export const AUTO_TERMS =
-  "By submitting this payment you accept the ShowMyMeds Terms of Use (EULA), Privacy Policy, Refund Policy and Data Rights (DPDP/GDPR) policy. Premium starts after the payment is verified.";
+  "By submitting this payment you accept the ShowMyMeds Terms of Use (EULA), Privacy Policy, Refund Policy and Data Rights (DPDP/GDPR) policy. Your purchase is added after the payment is verified.";
 
 /** Add-on Ask reply packs for Premium users (prices before GST). */
 export const ASK_PACKS = [

@@ -30,4 +30,9 @@ describe("ask allowance", () => {
     expect(askAllowanceState(80)).toBe("warn");
     expect(askAllowanceState(100)).toBe("blocked");
   });
+  it("uses bought pack replies after the monthly 100, then blocks when empty", () => {
+    expect(askAllowanceState(100, 1)).toBe("pack");
+    expect(askAllowanceState(125, 25)).toBe("pack");
+    expect(askAllowanceState(150, 0)).toBe("blocked");
+  });
 });

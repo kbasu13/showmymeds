@@ -9,12 +9,14 @@ import { Check, Gem, Ticket, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { PREMIUM_PLANS, discountedPrice, withGst, upiLink, GST_PERCENT, UPI_ID, AUTO_TERMS, validUtr, validGstin, cleanUtr } from "@/lib/plans";
+import { PREMIUM_PLANS, ASK_PACKS, discountedPrice, withGst, upiLink, GST_PERCENT, UPI_ID, AUTO_TERMS, validUtr, validGstin, cleanUtr, isAskPack, planLabel } from "@/lib/plans";
 import { Label } from "@/components/ui/label";
 import { Link } from "@tanstack/react-router";
 import { usePendingPayment } from "@/lib/payments";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfileName } from "@/lib/user-profile";
+import { useUser } from "@/lib/meds";
+import { usePremium } from "@/components/Premium";
 
 export const Route = createFileRoute("/_authenticated/premium")({ staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Go Premium — ShowMyMeds" }, { name: "description", content: "Unlock the AI helper, doctor PDF reports, family caregivers and WhatsApp reminders." }, { property: "og:title", content: "Go Premium — ShowMyMeds" }, { property: "og:description", content: "Unlock the AI helper, doctor PDF reports, family caregivers and WhatsApp reminders." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -25,7 +27,10 @@ const FEATURES = ["Ask — AI helper for your medicines", "PDF reports for your 
 
 function PremiumPage() {
   const { name: fullName } = useProfileName();
+  const { data: user } = useUser();
+  const { data: hasPremium } = usePremium(user?.id);
   const [plan, setPlan] = useState<string>("yearly");
+  const [buyingPack, setBuyingPack] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [applied, setApplied] = useState<{ code: string; percent: number } | null>(null);
   const [checking, setChecking] = useState(false);
@@ -73,7 +78,7 @@ function PremiumPage() {
           </div>
         ) : (
           <div className="space-y-2">
-            <p className="text-sm font-medium">Have a discount code?</p>
+            <p className="text-sm font-medium">Have a discount code for a Premium plan?</p>
             <div className="flex gap-2">
               <Input placeholder="SMM-XXXXXX" value={code} onChange={(e) => setCode(e.target.value)} className="font-mono uppercase" />
               <Button size="sm" variant="outline" onClick={apply} disabled={!code.trim() || checking}>Apply</Button>
@@ -82,10 +87,28 @@ function PremiumPage() {
           </div>
         )}
       </div>
+      {hasPremium && (
+        <section className="space-y-3 rounded-xl border bg-card p-4">
+          <div>
+            <h2 className="text-lg font-semibold text-primary">Need more Ask replies?</h2>
+            <p className="text-sm text-muted-foreground">Add replies to your active Premium account. Unused pack replies never expire.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {ASK_PACKS.map((p) => (
+              <button key={p.id} type="button" disabled={!!pending} onClick={() => setBuyingPack(p.id)} className="rounded-xl border-2 border-border bg-card p-4 text-left transition-colors hover:border-primary disabled:opacity-50">
+                <p className="font-semibold">{p.label}</p>
+                <p className="text-primary"><span className="text-2xl font-bold">₹{p.price}</span><span className="ml-1 text-sm font-normal text-muted-foreground">+ GST as applicable</span></p>
+                <p className="text-sm text-muted-foreground">One-time add-on · never expires</p>
+              </button>
+            ))}
+          </div>
+          {pending && <p className="text-xs text-muted-foreground">You can buy a pack after your pending payment is reviewed.</p>}
+        </section>
+      )}
       {pending ? (
         <div className="rounded-xl border bg-card p-4 text-center">
-          <p className="font-medium">Your payment of ₹{Number(pending.total).toFixed(2)} is being verified.</p>
-          <p className="text-sm text-muted-foreground">Premium turns on as soon as it's confirmed.</p>
+          <p className="font-medium">Your {planLabel(pending.plan)} payment of ₹{Number(pending.total).toFixed(2)} is being verified.</p>
+          <p className="text-sm text-muted-foreground">{isAskPack(pending.plan) ? "Your extra Ask replies are added as soon as it's confirmed." : "Premium turns on as soon as it's confirmed."}</p>
           <Button variant="outline" className="mt-3" asChild><Link to="/subscription">Manage subscription</Link></Button>
         </div>
       ) : (
@@ -96,6 +119,10 @@ function PremiumPage() {
         const base = applied ? discountedPrice(chosen.price, applied.percent) : chosen.price;
         return <PayDialog plan={chosen.id} label={chosen.label} base={base} code={applied?.code ?? null} defaultName={fullName} onClose={() => setPaying(false)} />;
       })()}
+      {buyingPack && (() => {
+        const chosen = ASK_PACKS.find((p) => p.id === buyingPack)!;
+        return <PayDialog plan={chosen.id} label={chosen.label} base={chosen.price} code={null} defaultName={fullName} onClose={() => setBuyingPack(null)} />;
+      })()}
     </div>
   );
 }
@@ -103,7 +130,7 @@ function PremiumPage() {
 function PayDialog({ plan, label, base, code, defaultName, onClose }: { plan: string; label: string; base: number; code: string | null; defaultName: string; onClose: () => void }) {
   const total = withGst(base);
   const gst = Math.round((total - base) * 100) / 100;
-  const link = upiLink(total, `ShowMyMeds Premium ${label}`);
+  const link = upiLink(total, `ShowMyMeds ${isAskPack(plan) ? label : `Premium ${label}`}`);
   const [qr, setQr] = useState<string | null>(null);
   const [utr, setUtr] = useState("");
   const [billName, setBillName] = useState(defaultName);
@@ -125,7 +152,7 @@ function PayDialog({ plan, label, base, code, defaultName, onClose }: { plan: st
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     await qc.invalidateQueries({ queryKey: ["payments"] });
-    toast.success("Thank you! We'll verify your payment and turn on Premium shortly.");
+    toast.success(isAskPack(plan) ? "Thank you! We'll verify your payment and add your Ask replies shortly." : "Thank you! We'll verify your payment and turn on Premium shortly.");
     navigate({ to: "/subscription" });
   };
 
@@ -134,7 +161,7 @@ function PayDialog({ plan, label, base, code, defaultName, onClose }: { plan: st
       <DialogContent className="max-h-[92vh] overflow-y-auto">
         <DialogHeader><DialogTitle className="text-xl">Pay with UPI</DialogTitle></DialogHeader>
         <div className="space-y-1 rounded-lg bg-secondary/50 p-3 text-base">
-          <div className="flex justify-between"><span>{label} plan{code ? ` (code ${code})` : ""}</span><span>₹{base.toFixed(2)}</span></div>
+          <div className="flex justify-between"><span>{isAskPack(plan) ? label : `${label} plan`}{code ? ` (code ${code})` : ""}</span><span>₹{base.toFixed(2)}</span></div>
           <div className="flex justify-between text-muted-foreground"><span>GST {GST_PERCENT}%</span><span>₹{gst.toFixed(2)}</span></div>
           <div className="flex justify-between border-t pt-1 text-lg font-bold"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
         </div>

@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { assertAdmin, assertCanSuspend, contactSchema, matchesUser } from "./admin-users";
+import { assertAdmin, assertCanChangeAdmin, assertCanSuspend, contactSchema, matchesUser } from "./admin-users";
 
 describe("Owner account controls", () => {
   it("rejects non-admin access", () => { expect(() => assertAdmin(false)).toThrow(); expect(() => assertAdmin(true)).not.toThrow(); });
   it("protects the current owner from suspension", () => { expect(() => assertCanSuspend("owner", "owner", true, true)).toThrow(); });
   it("protects another owner from suspension", () => { expect(() => assertCanSuspend("owner", "other", true, true)).toThrow(); });
   it("allows suspension and restoration of ordinary accounts", () => { expect(() => assertCanSuspend("owner", "user", true, false)).not.toThrow(); expect(() => assertCanSuspend("owner", "user", false, false)).not.toThrow(); });
+  it("lets an admin grant or revoke another account's admin access", () => {
+    expect(() => assertCanChangeAdmin("owner", "other", true)).not.toThrow();
+    expect(() => assertCanChangeAdmin("owner", "other", false)).not.toThrow();
+  });
+  it("prevents an admin from revoking their own access", () => {
+    expect(() => assertCanChangeAdmin("owner", "owner", false)).toThrow("your own admin access");
+  });
   it("finds contacts by name, email or phone", () => {
     const u = { name: "Test Caregiver", email: "care@example.com", phone: "+919876543210" };
     for (const term of ["caregiver", "CARE@", "987654"]) expect(matchesUser(u, term)).toBe(true);

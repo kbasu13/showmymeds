@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/meds";
 import { usePayments } from "@/lib/payments";
 import { buildInvoice, type Payment } from "@/lib/invoice";
-import { isPremiumActive, planLabel } from "@/lib/plans";
+import { isAskPack, isPremiumActive, planLabel } from "@/lib/plans";
 import { useProfileName } from "@/lib/user-profile";
 
 export const Route = createFileRoute("/_authenticated/subscription")({ staticData: { sitemap: false },
@@ -63,7 +63,7 @@ function SubscriptionPage() {
           <div key={p.id} className="space-y-2 rounded-xl border bg-card p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-semibold">{planLabel(p.plan)} plan · ₹{Number(p.total).toFixed(2)}</p>
+                <p className="font-semibold">{isAskPack(p.plan) ? planLabel(p.plan) : `${planLabel(p.plan)} plan`} · ₹{Number(p.total).toFixed(2)}</p>
                 <p className="text-sm text-muted-foreground">{d(p.created_at)}</p>
               </div>
               <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[p.status]?.c ?? ""}`}>{STATUS[p.status]?.t ?? p.status}</span>

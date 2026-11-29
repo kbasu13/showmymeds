@@ -6,7 +6,7 @@ import { Copy, Gem, Ticket, Trash2, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { DISCOUNT_PERCENTS, randomCode } from "@/lib/plans";
+import { DISCOUNT_PERCENTS, isAskPack, planLabel, randomCode } from "@/lib/plans";
 import { useIsAdmin } from "@/components/Premium";
 import { useUser } from "@/lib/meds";
 import { AdminUsers } from "@/components/AdminUsers";
@@ -14,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 
 export const Route = createFileRoute("/_authenticated/admin")({ staticData: { sitemap: false },
-  head: () => ({ meta: [{ title: "Manage users — ShowMyMeds Admin" }, { name: "description", content: "Manage ShowMyMeds users, caregivers, account access and Premium." }, { property: "og:title", content: "Manage users — ShowMyMeds Admin" }, { property: "og:description", content: "Owner-only account and caregiver management." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Manage users — ShowMyMeds Admin" }, { name: "description", content: "Manage ShowMyMeds users, caregivers, account access and Premium." }, { property: "og:title", content: "Manage users — ShowMyMeds Admin" }, { property: "og:description", content: "Admin account and caregiver management." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: AdminPage,
 });
 
@@ -30,7 +30,7 @@ function AdminPage() {
   const { data: me } = useUser();
   const { data: isAdmin, isLoading } = useIsAdmin(me?.id);
   if (isLoading) return null;
-  if (!isAdmin) return <p className="text-muted-foreground">This page is only for the app owner.</p>;
+  if (!isAdmin) return <p className="text-muted-foreground">This page is only for admins.</p>;
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-semibold text-primary">Admin</h1>
@@ -168,7 +168,7 @@ function Payments() {
     const note = approve ? "" : (window.prompt("Reason shown to the user (optional)", "Transaction ID not found in our account") ?? "");
     const { error } = await supabase.rpc("admin_review_payment", { _id: id, _approve: approve, _note: note });
     if (error) { toast.error(error.message); return; }
-    toast.success(approve ? "Approved — Premium is on" : "Marked as not verified");
+    toast.success(approve ? (isAskPack(list.data?.find((p) => p.id === id)?.plan ?? "") ? "Approved — Ask replies added" : "Approved — Premium is on") : "Marked as not verified");
     await qc.invalidateQueries({ queryKey: ["admin-payments"] });
     await qc.invalidateQueries({ queryKey: ["admin-premium"] });
   }
@@ -188,7 +188,7 @@ function Payments() {
         {rows.map((p) => (
           <div key={p.id} className="space-y-1 rounded-lg border bg-card p-3 text-sm">
             <div className="flex justify-between gap-2"><b className="truncate">{p.email}</b><span>₹{Number(p.total).toFixed(2)}</span></div>
-            <p>UTR <span className="font-mono">{p.utr}</span> · {p.plan} · {new Date(p.created_at).toLocaleDateString()}</p>
+            <p>UTR <span className="font-mono">{p.utr}</span> · {planLabel(p.plan)} · {new Date(p.created_at).toLocaleDateString()}</p>
             <p className="text-muted-foreground">Txn {p.txn_no} · {p.status}{p.invoice_no ? ` · ${p.invoice_no}` : ""}</p>
             {p.support_note && <p className="rounded bg-secondary/60 p-2">💬 {p.support_note}</p>}
             {p.status === "pending" && (

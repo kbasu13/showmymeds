@@ -37,4 +37,5 @@
 
 - [x] Medicines: every-N-days and weekday schedules
 - [x] Ask: show usage per reply, monthly allowance (100), warn at 80%
-- [ ] Ask: paid top-up pack via UPI + admin approval when allowance runs out — packs: 50 @ ₹49, 100 @ ₹89; blocked: Cloud paused (out of Cloud credits)
+- [ ] Ask: paid top-up packs via UPI + admin approval — 50 @ ₹49, 100 @ ₹89; blocked: Cloud paused (out of Cloud credits)
+- [ ] Admin: Make/Revoke Admin controls with self-lockout protection; live verification blocked while Cloud is paused

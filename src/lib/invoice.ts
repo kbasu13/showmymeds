@@ -1,5 +1,5 @@
 import type { Database } from "@/integrations/supabase/types";
-import { AUTO_TERMS, SELLER, planLabel } from "@/lib/plans";
+import { AUTO_TERMS, SELLER, isAskPack, planLabel } from "@/lib/plans";
 import { invoiceBuyerName } from "@/lib/profile-name";
 
 export type Payment = Database["public"]["Tables"]["payments"]["Row"];
@@ -29,7 +29,7 @@ export async function buildInvoice(p: Payment, email: string, name: string = "")
       ["UPI / bank transaction ID (UTR)", p.utr],
       ["Payment date", dt(p.created_at)],
       ["Status", p.status === "approved" ? "Paid and verified" : p.status === "pending" ? "Waiting for verification" : "Rejected"],
-      ["Premium valid until", approved ? (p.premium_until ? dt(p.premium_until) : "Lifetime") : "-"],
+      [isAskPack(p.plan) ? "Ask replies" : "Premium valid until", approved ? (isAskPack(p.plan) ? planLabel(p.plan) : p.premium_until ? dt(p.premium_until) : "Lifetime") : "-"],
     ],
   });
   const y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 6;
@@ -37,7 +37,7 @@ export async function buildInvoice(p: Payment, email: string, name: string = "")
     startY: y,
     head: [["Description", "Amount"]],
     body: [
-      [`ShowMyMeds Premium - ${planLabel(p.plan)} plan${p.discount_code ? ` (code ${p.discount_code}, ${p.discount_percent}% off)` : ""}`, rs(p.base_amount)],
+      [`${isAskPack(p.plan) ? `ShowMyMeds - ${planLabel(p.plan)}` : `ShowMyMeds Premium - ${planLabel(p.plan)} plan`}${p.discount_code ? ` (code ${p.discount_code}, ${p.discount_percent}% off)` : ""}`, rs(p.base_amount)],
       [`GST @ ${p.gst_percent}%`, rs(p.gst_amount)],
       [{ content: "Total paid", styles: { fontStyle: "bold" } }, { content: rs(p.total), styles: { fontStyle: "bold" } }],
     ],

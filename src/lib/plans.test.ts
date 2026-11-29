@@ -1,7 +1,13 @@
 import { expect, test } from "vitest";
-import { PREMIUM_PLANS } from "./plans";
+import { PREMIUM_PLANS, ASK_PACKS } from "./plans";
 test("premium prices", () => {
   expect(Object.fromEntries(PREMIUM_PLANS.map((p) => [p.id, p.price]))).toEqual({ monthly: 99, yearly: 990, lifetime: 4990 });
+});
+test("Ask add-on packs are 50 replies for ₹49 and 100 replies for ₹89", () => {
+  expect(ASK_PACKS.map((p) => ({ id: p.id, replies: p.replies, price: p.price }))).toEqual([
+    { id: "ask50", replies: 50, price: 49 },
+    { id: "ask100", replies: 100, price: 89 },
+  ]);
 });
 import { discountedPrice, randomCode, isPremiumActive } from "./plans";
 test("50% off monthly ₹99 is ₹50", () => expect(discountedPrice(99, 50)).toBe(50));
@@ -15,6 +21,10 @@ test("expired free premium is not active", () => {
 import { withGst, upiLink } from "./plans";
 test("monthly ₹99 + 18% GST is ₹116.82", () => expect(withGst(99)).toBe(116.82));
 test("yearly ₹990 + 18% GST is ₹1168.20", () => expect(withGst(990)).toBe(1168.2));
+test("Ask packs add 18% GST: ₹49 becomes ₹57.82 and ₹89 becomes ₹105.02", () => {
+  expect(withGst(49)).toBe(57.82);
+  expect(withGst(89)).toBe(105.02);
+});
 test("UPI link pays kaustabh.basu-3@oksbi in INR", () => {
   expect(upiLink(116.82, "x")).toContain("pa=kaustabh.basu-3%40oksbi");
   expect(upiLink(116.82, "x")).toContain("am=116.82&cu=INR");

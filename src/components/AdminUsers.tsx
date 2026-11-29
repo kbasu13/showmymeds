@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronsUpDown, Settings2, UsersRound, Save, Trash2, ShieldBan, ShieldCheck, Gem } from "lucide-react";
+import { ChevronsUpDown, Settings2, UsersRound, Save, Trash2, ShieldBan, ShieldCheck, ShieldPlus, ShieldMinus, Gem } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { displayPhone, internationalPhone } from "@/lib/contact-phone";
-import { listAdminUsers, updateAdminContact, updateAdminAccess, updateAdminPremium, removeAdminConnection } from "@/lib/admin-users.functions";
+import { listAdminUsers, updateAdminContact, updateAdminAccess, updateAdminPremium, updateAdminRole, removeAdminConnection } from "@/lib/admin-users.functions";
 import { matchesUser } from "@/lib/admin-users";
 import { listReferralRecords } from "@/lib/invitations.functions";
 import { inviteExpired } from "@/lib/invitations";
@@ -64,7 +64,7 @@ export function AdminUsers() {
 
 function UserSettings({ account, directory, onClose }: { account: Account; directory: Directory; onClose: () => void }) {
   const qc = useQueryClient();
-  const contact = useServerFn(updateAdminContact), access = useServerFn(updateAdminAccess), premium = useServerFn(updateAdminPremium), disconnect = useServerFn(removeAdminConnection);
+  const contact = useServerFn(updateAdminContact), access = useServerFn(updateAdminAccess), premium = useServerFn(updateAdminPremium), role = useServerFn(updateAdminRole), disconnect = useServerFn(removeAdminConnection);
   const [name, setName] = useState(account.name), [email, setEmail] = useState(account.email), [phone, setPhone] = useState(displayPhone(account.phone));
   const [duration, setDuration] = useState("year"), [expiry, setExpiry] = useState(account.premium?.expires_at?.slice(0, 10) ?? "");
   const [busy, setBusy] = useState(false);
@@ -100,6 +100,17 @@ function UserSettings({ account, directory, onClose }: { account: Account; direc
     <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">Caregiver connections</h3>
       {!connections.length && <p className="text-sm text-muted-foreground">No caregiver connections.</p>}
       {connections.map((l) => { const otherId = l.patient_id === account.id ? l.caregiver_id : l.patient_id; const other = directory.users.find((u) => u.id === otherId); return <div key={l.id} className="flex items-center gap-2"><div className="min-w-0 flex-1"><p className="break-words text-sm font-medium">{other?.name || other?.email || l.recipient_name || "Unaccepted invitation"}</p><p className="text-xs text-muted-foreground">{l.patient_id === account.id ? "Caregiver" : "Cares for"} · {l.status !== "accepted" && inviteExpired(l.created_at) ? "Expired" : l.status} · {l.share_method?.toUpperCase() || "Method not recorded"}</p></div><Button size="icon" variant="ghost" disabled={busy} aria-label="Remove connection" onClick={() => setConfirm({ label: "Remove this caregiver connection? They will no longer be able to view these medicines.", action: () => disconnect({ data: { id: l.id } }) })}><Trash2 /></Button></div>; })}
+    </section>
+    <section className="space-y-3 border-t pt-4"><h3 className="flex items-center gap-2 font-semibold">{account.admin ? <ShieldMinus className="h-4 w-4" /> : <ShieldPlus className="h-4 w-4" />} Admin access</h3>
+      <p className="text-sm text-muted-foreground">{account.admin ? "This account can manage users, payments and Premium access." : "Make this person an admin to let them manage users, payments and Premium access."}</p>
+      {directory.viewerId === account.id ? (
+        <p className="text-xs text-muted-foreground">You cannot revoke your own admin access.</p>
+      ) : (
+        <Button size="sm" variant={account.admin ? "outline" : "default"} disabled={busy} onClick={() => setConfirm({
+          label: account.admin ? "Revoke this person's admin access? They will keep their ordinary account." : "Make this person an admin? They will be able to manage users, payments and Premium access.",
+          action: () => role({ data: { userId: account.id, admin: !account.admin } }),
+        })}>{account.admin ? <ShieldMinus /> : <ShieldPlus />}{account.admin ? "Revoke admin" : "Make admin"}</Button>
+      )}
     </section>
     <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">Account access</h3><p className="text-sm text-muted-foreground">{account.suspended ? "Suspended" : "Active"}</p>
       {!account.admin && <Button variant={account.suspended ? "outline" : "destructive"} size="sm" disabled={busy} onClick={() => setConfirm({ label: account.suspended ? "Restore access to this account?" : "Suspend this account? Sign-in and access to medicines will be blocked. Saved data will be kept.", action: () => access({ data: { userId: account.id, suspended: !account.suspended } }) })}>{account.suspended ? <ShieldCheck /> : <ShieldBan />}{account.suspended ? "Restore account" : "Suspend account"}</Button>}
