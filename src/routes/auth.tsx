@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Footer } from "@/components/Footer";
 import { AcceptLine } from "@/components/LegalPage";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 
 export const Route = createFileRoute("/auth")({ staticData: { sitemap: false },
   validateSearch: z.object({ redirect: z.string().optional() }),
@@ -88,10 +87,11 @@ function AuthPage() {
   const google = (provider: "google" | "apple") => async (): Promise<unknown> => {
     sessionStorage.setItem("smm-after-login", dest());
     if (referral) sessionStorage.setItem("smm-referral", referral);
-    const r = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
-    if (r.error) return toast.error(r.error.message ?? "Sign-in failed");
-    if (r.redirected) return;
-    return navigate({ to: dest() });
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: window.location.origin + dest() },
+    });
+    if (error) return toast.error(error.message ?? "Sign-in failed");
   };
 
   return (
