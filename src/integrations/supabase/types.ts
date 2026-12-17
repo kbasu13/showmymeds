@@ -23,6 +23,7 @@ export type Database = {
           output_tokens: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits?: number
@@ -55,6 +56,7 @@ export type Database = {
           share_method: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           caregiver_id?: string | null
@@ -94,6 +96,7 @@ export type Database = {
           percent: number
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -124,6 +127,7 @@ export type Database = {
           redeemed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code_id: string
           id?: string
@@ -157,6 +161,7 @@ export type Database = {
           taken_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           medicine_id: string
@@ -185,7 +190,7 @@ export type Database = {
       }
       medicines: {
         Row: {
-          breaks: Json
+          breaks: NonNullable<Json>
           composition: string | null
           created_at: string
           dosage: string | null
@@ -208,8 +213,9 @@ export type Database = {
           warn_days: number
           week_days: number[] | null
         }
+        ComputedFields: never
         Insert: {
-          breaks?: Json
+          breaks?: NonNullable<Json>
           composition?: string | null
           created_at?: string
           dosage?: string | null
@@ -233,7 +239,7 @@ export type Database = {
           week_days?: number[] | null
         }
         Update: {
-          breaks?: Json
+          breaks?: NonNullable<Json>
           composition?: string | null
           created_at?: string
           dosage?: string | null
@@ -284,6 +290,7 @@ export type Database = {
           user_id: string
           utr: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           base_amount: number
@@ -343,6 +350,7 @@ export type Database = {
           source: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           expires_at?: string | null
           granted_at?: string
@@ -364,6 +372,7 @@ export type Database = {
           id: string
           referral_code: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -385,6 +394,7 @@ export type Database = {
           scheduled_time: string
           sent_at: string
         }
+        ComputedFields: never
         Insert: {
           medicine_id: string
           scheduled_date: string
@@ -410,6 +420,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -438,6 +449,7 @@ export type Database = {
           share_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           share_id: string
@@ -464,6 +476,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -487,6 +500,7 @@ export type Database = {
           sender_id: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -515,6 +529,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -542,7 +557,7 @@ export type Database = {
         Returns: undefined
       }
       admin_list_payments: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           email: string
@@ -559,7 +574,7 @@ export type Database = {
         }[]
       }
       admin_list_premium: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           display_name: string
           email: string
@@ -649,10 +664,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_account_active: { Args: never; Returns: boolean }
+      is_account_active: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_caregiver_of: { Args: { _patient: string }; Returns: boolean }
       list_named_caregiver_links: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           caregiver_id: string
           caregiver_name: string
