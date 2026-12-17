@@ -92,6 +92,7 @@ function AuthPage() {
       options: { redirectTo: window.location.origin + dest() },
     });
     if (error) return toast.error(error.message ?? "Sign-in failed");
+    return undefined;
   };
 
   return (

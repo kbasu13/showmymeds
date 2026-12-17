@@ -188,6 +188,28 @@ export type Database = {
           },
         ]
       }
+      dose_push_schedule: {
+        Row: {
+          gate_expr: string | null
+          hold_until: string | null
+          id: boolean
+          job_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          gate_expr?: string | null
+          hold_until?: string | null
+          id?: boolean
+          job_id: number
+        }
+        Update: {
+          gate_expr?: string | null
+          hold_until?: string | null
+          id?: boolean
+          job_id?: number
+        }
+        Relationships: []
+      }
       medicines: {
         Row: {
           breaks: NonNullable<Json>
@@ -657,6 +679,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      dose_push_sync: { Args: { p_catch_up?: boolean }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
